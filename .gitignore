@@ -1,0 +1,8 @@
+# Secrets : ne jamais versionner
+.env
+# Résultats générés
+veille_clips/sortie/
+__pycache__/
+.venv/
+# Jeton de connexion Twitch (personnel, propre à chaque PC)
+jeton_twitch.json
