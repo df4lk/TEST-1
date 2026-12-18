@@ -11,21 +11,23 @@ Ce script interroge l'API officielle de Twitch et sort 4 tableaux (CSV, à ouvri
 
 Les tableaux arrivent dans le dossier `sortie/`, avec la date et l'heure dans le nom.
 
-## Installation (une seule fois, sous Windows)
+## Le plus simple : la fenêtre (sans terminal)
 
-1. **Installer Python** : https://www.python.org/downloads/ → bouton « Download Python ». Pendant l'installation, **coche la case « Add python.exe to PATH »** en bas de la première fenêtre.
-2. **Récupérer le code** : sur la page GitHub du dépôt, bouton vert « Code » → « Download ZIP », puis clic droit sur le ZIP → « Extraire tout ».
-3. **Ouvrir un terminal dans le dossier** : ouvre le dossier `twitch_veille` dans l'Explorateur, clique dans la barre d'adresse, tape `powershell` et Entrée.
-4. **Installer les bibliothèques** :
-   ```
-   python -m pip install -r requirements.txt
-   ```
-5. **Mettre les identifiants Twitch** :
-   - Copie `.env.exemple` et renomme la copie en `.env` (si Windows cache les extensions : Affichage → cocher « Extensions de noms de fichiers »).
-   - Ouvre `.env` avec le Bloc-notes et colle le Client ID et le secret de l'appli « Df4lk-Clips » depuis Bitwarden après les `=`.
-   - Ne partage jamais ce fichier, et ne colle jamais ces valeurs dans un chat.
+1. **Python** doit être installé (https://www.python.org/downloads/, case « Add python.exe to PATH » cochée).
+2. **Récupérer le code** : ZIP téléchargé depuis GitHub, clic droit → « Extraire tout ».
+3. Dans le dossier `twitch_veille`, **double-clic sur `Installer (une fois).bat`**. Attends le message « Installation terminée », puis ferme la fenêtre.
+4. **Double-clic sur `Veille Twitch.pyw`**. Colle le Client ID et le secret de l'appli « Df4lk-Clips » depuis Bitwarden (une seule fois : ils sont gardés dans le fichier `.env` de ce dossier, qui n'est jamais envoyé sur GitHub).
+5. Règle le jeu, la période, la langue, choisis si tu veux le dossier de tes clips déjà téléchargés, puis **Lancer**. À la fin, **Ouvrir les résultats** ouvre le dossier des tableaux.
 
-## Lancer
+Si Windows demande avec quoi ouvrir `Veille Twitch.pyw`, choisis « Python ».
+
+## Installation pour la ligne de commande (facultatif)
+
+1. Ouvre `twitch_veille` dans l'Explorateur, clique dans la barre d'adresse, tape `powershell` et Entrée.
+2. `python -m pip install -r requirements.txt`
+3. Copie `.env.exemple` en `.env` et colle les identifiants après les `=` (ou lance la fenêtre une fois : elle crée ce fichier).
+
+## Lancer en ligne de commande
 
 Dans le terminal ouvert dans `twitch_veille` :
 

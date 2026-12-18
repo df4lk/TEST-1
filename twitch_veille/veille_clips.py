@@ -36,6 +36,10 @@ MOTIF_FICHIER = re.compile(r"(\d{8})_([A-Za-z0-9]+-[A-Za-z0-9_-]{16})_(?:source|
 # Connexion à Twitch
 # --------------------------------------------------------------------------
 
+class ErreurVeille(Exception):
+    """Erreur expliquée en français, à montrer telle quelle."""
+
+
 class Twitch:
     def __init__(self, client_id, client_secret):
         self.client_id = client_id
@@ -49,9 +53,9 @@ class Twitch:
             timeout=30,
         )
         if reponse.status_code != 200:
-            sys.exit(
-                "Twitch refuse la connexion. Vérifie TWITCH_CLIENT_ID et "
-                f"TWITCH_CLIENT_SECRET dans le fichier .env. (code {reponse.status_code})"
+            raise ErreurVeille(
+                "Twitch refuse la connexion : le Client ID ou le secret est faux "
+                f"(code {reponse.status_code})."
             )
         self.jeton = reponse.json()["access_token"]
 
@@ -223,32 +227,27 @@ def lire_arguments():
     return p.parse_args()
 
 
-def main():
-    load_dotenv(ICI / ".env")
-    args = lire_arguments()
-
-    client_id = os.getenv("TWITCH_CLIENT_ID")
-    client_secret = os.getenv("TWITCH_CLIENT_SECRET")
+def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, dossier_clips, sortie):
+    """Fait toute la veille. Utilisé par la ligne de commande et par la fenêtre."""
     if not client_id or not client_secret:
-        sys.exit("Il manque TWITCH_CLIENT_ID ou TWITCH_CLIENT_SECRET dans le fichier .env "
-                 "(copie .env.exemple en .env et remplis-le).")
+        raise ErreurVeille("Il manque le Client ID ou le secret Twitch.")
 
     fin = datetime.now(timezone.utc)
-    debut = fin - timedelta(days=args.jours)
+    debut = fin - timedelta(days=jours)
     debut_txt = debut.strftime("%Y-%m-%dT%H:%M:%SZ")
     fin_txt = fin.strftime("%Y-%m-%dT%H:%M:%SZ")
-    sortie = Path(args.sortie)
+    sortie = Path(sortie)
     sortie.mkdir(parents=True, exist_ok=True)
     horodatage = fin.astimezone().strftime("%Y-%m-%d_%Hh%M")
 
     print("Connexion à Twitch…")
     twitch = Twitch(client_id, client_secret)
 
-    noms_jeux = [j.strip() for j in args.jeux.split(",") if j.strip()]
-    print(f"Jeux : {', '.join(noms_jeux)} · {args.jours} derniers jours · langue : {args.langue or 'toutes'}")
+    noms_jeux = [j.strip() for j in jeux.split(",") if j.strip()]
+    print(f"Jeux : {', '.join(noms_jeux)} · {jours} derniers jours · langue : {langue or 'toutes'}")
     tous_les_clips = []
     for jeu in trouver_jeux(twitch, noms_jeux):
-        clips = top_clips_du_jeu(twitch, jeu, debut_txt, fin_txt, args.nombre, args.langue)
+        clips = top_clips_du_jeu(twitch, jeu, debut_txt, fin_txt, nombre, langue)
         print(f"  {jeu['name']} : {len(clips)} clips retenus")
         tous_les_clips.extend(clips)
     tous_les_clips.sort(key=lambda c: c["view_count"], reverse=True)
@@ -258,12 +257,12 @@ def main():
                [ligne_clip(c, ["jeu"]) for c in tous_les_clips])
     ecrire_csv(sortie / f"{horodatage}_top_streamers.csv", classer_streamers(tous_les_clips))
 
-    if args.chaine:
-        clips = clips_de_la_chaine(twitch, args.chaine, debut_txt, fin_txt, 200)
-        ecrire_csv(sortie / f"{horodatage}_clips_{args.chaine}.csv", [ligne_clip(c) for c in clips])
+    if chaine:
+        clips = clips_de_la_chaine(twitch, chaine, debut_txt, fin_txt, 200)
+        ecrire_csv(sortie / f"{horodatage}_clips_{chaine}.csv", [ligne_clip(c) for c in clips])
 
-    if args.dossier_clips:
-        slugs = slugs_des_fichiers(args.dossier_clips)
+    if dossier_clips:
+        slugs = slugs_des_fichiers(dossier_clips)
         print(f"Clips trouvés dans le dossier : {len(slugs)}")
         if slugs:
             clips = infos_clips_locaux(twitch, slugs)
@@ -272,6 +271,20 @@ def main():
                        [ligne_clip(c, ["fichier"]) for c in clips])
 
     print("Terminé.")
+    return sortie
+
+
+def main():
+    load_dotenv(ICI / ".env")
+    args = lire_arguments()
+    try:
+        executer(
+            os.getenv("TWITCH_CLIENT_ID"), os.getenv("TWITCH_CLIENT_SECRET"),
+            args.jeux, args.jours, args.langue, args.nombre,
+            args.chaine, args.dossier_clips, args.sortie,
+        )
+    except ErreurVeille as e:
+        sys.exit(str(e) + " (vérifie le fichier .env, modèle : .env.exemple)")
 
 
 if __name__ == "__main__":
