@@ -150,18 +150,26 @@ def executer_youtube(cle, requetes, jours, langue, pages, sortie):
     horodatage = fin.astimezone().strftime("%Y-%m-%d_%Hh%M")
     liste = [r.strip() for r in requetes.split(",") if r.strip()]
 
-    zones = [("monde", "")] + ([(langue, langue)] if langue else [])
-    for nom_zone, code in zones:
-        print(f"YouTube Shorts · {nom_zone} · {', '.join(liste)} · {jours} derniers jours")
+    zones = [("monde", "", liste, pages)]
+    if langue:
+        # YouTube ne filtre pas vraiment par langue : on ajoute des mots-clés
+        # dans la langue, on lit plus loin, puis on garde les vidéos de cette langue.
+        extra = [f"{r} {langue}" for r in liste] + [f"{r} clip {langue}" for r in liste]
+        zones.append((langue, langue, list(dict.fromkeys(liste + extra)), pages * 2))
+    for nom_zone, code, requetes_zone, pages_zone in zones:
+        print(f"YouTube Shorts · {nom_zone} · {', '.join(requetes_zone)} · {jours} derniers jours")
         ids = []
-        for requete in liste:
-            trouves = chercher(yt, requete, debut, pages, code)
+        for requete in requetes_zone:
+            trouves = chercher(yt, requete, debut, pages_zone, code)
             print(f"  « {requete} » : {len(trouves)} vidéos trouvées")
             ids.extend(trouves)
         ids = list(dict.fromkeys(ids))
         videos = [v for v in details(yt, ids)
                   if 0 < duree_en_secondes(v["contentDetails"].get("duration")) <= DUREE_MAX_SHORT]
         lignes = sorted((ligne_video(v) for v in videos), key=lambda l: l["vues"], reverse=True)
+        if code:
+            # Langue de la vidéo indiquée par la chaîne ; si elle manque, on garde la vidéo.
+            lignes = [l for l in lignes if not l["langue"] or l["langue"].lower().startswith(code)]
         print(f"  Shorts retenus (3 min max) : {len(lignes)}")
         ecrire_csv(sortie / f"{horodatage}_youtube_shorts_{nom_zone}.csv", lignes)
         ecrire_csv(sortie / f"{horodatage}_youtube_chaines_{nom_zone}.csv", classer_chaines(lignes))

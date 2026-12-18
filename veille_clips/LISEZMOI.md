@@ -85,4 +85,4 @@ Seuls les liens et les chiffres sont récupérés, via l'API officielle : aucune
 5. Conseillé : clique sur la clé → « Restreindre la clé » → coche seulement « YouTube Data API v3 » → Enregistrer.
 6. Colle la clé dans l'onglet YouTube Shorts de la fenêtre (elle est gardée dans `.env`, jamais envoyée sur GitHub).
 
-Quota gratuit : 10 000 unités par jour ; une veille complète (monde + FR, 1 mot-clé) en utilise environ 400.
+Quota gratuit : 10 000 unités par jour ; une veille complète (monde + FR, 1 mot-clé) en utilise environ 1 400. En FR, l’outil ajoute « fr » et « clip fr » aux mots-clés et ne garde que les vidéos en français (ou sans langue indiquée).
