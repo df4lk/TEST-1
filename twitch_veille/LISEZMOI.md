@@ -21,7 +21,9 @@ Les tableaux arrivent dans le dossier `sortie/`, avec la date et l'heure dans le
    - **Avec les clés de l'appli** : colle le Client ID et le secret de l'appli confidentielle « Df4lk-Clips » depuis Bitwarden. Réservé à ton PC : ce secret ne se partage pas.
 5. Règle le jeu, la période, la langue, choisis si tu veux le dossier de tes clips déjà téléchargés, puis **Lancer**. À la fin, **Ouvrir les résultats** ouvre le dossier des tableaux.
 
-Si Windows demande avec quoi ouvrir `Veille Twitch.pyw`, choisis « Python ».
+Si le double-clic sur `Veille Twitch.pyw` n'ouvre rien ou demande avec quoi l'ouvrir, utilise `Ouvrir Veille Twitch.bat` à la place.
+
+Important : extrais toujours le ZIP avant de lancer quoi que ce soit (sinon Windows lance les fichiers depuis un dossier temporaire et ne trouve pas les autres).
 
 ## Créer l'appli Twitch de type « Public » (une fois, par David)
 
