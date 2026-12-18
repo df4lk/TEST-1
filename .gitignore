@@ -1,0 +1,6 @@
+# Secrets : ne jamais versionner
+.env
+# Résultats générés
+twitch_veille/sortie/
+__pycache__/
+.venv/
