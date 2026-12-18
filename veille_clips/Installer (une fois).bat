@@ -33,5 +33,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo Installation terminee. Tu peux fermer cette fenetre et ouvrir "Veille Twitch".
+echo Installation terminee. Tu peux fermer cette fenetre et ouvrir "Veille Clips".
 pause

@@ -23,7 +23,7 @@ import requests
 from dotenv import load_dotenv
 
 from dossier_travail import FICHIER_ENV, SORTIE
-from veille_clips import ErreurVeille, ecrire_csv
+from veille_twitch import ErreurVeille, ecrire_csv
 
 ICI = Path(__file__).resolve().parent
 API = "https://www.googleapis.com/youtube/v3"

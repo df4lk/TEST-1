@@ -1,4 +1,4 @@
-# Veille Twitch : quels clips et quels streamers marchent le mieux
+# Veille Clips : quels clips et Shorts marchent le mieux (Twitch + YouTube)
 
 Ce script interroge l'API officielle de Twitch et sort 4 tableaux (CSV, à ouvrir dans Excel ou Google Sheets) :
 
@@ -20,13 +20,13 @@ Réglages (`.env`), connexion Twitch (`jeton_twitch.json`) et résultats (`sorti
 
 1. **Python** doit être installé (https://www.python.org/downloads/, case « Add python.exe to PATH » cochée).
 2. **Récupérer le code** : ZIP téléchargé depuis GitHub, clic droit → « Extraire tout ».
-3. Dans le dossier `twitch_veille`, **double-clic sur `Installer (une fois).bat`**. Attends le message « Installation terminée », puis ferme la fenêtre.
-4. **Double-clic sur `Veille Twitch.pyw`**, puis connecte-toi à Twitch (une seule fois) :
+3. Dans le dossier `veille_clips`, **double-clic sur `Installer (une fois).bat`**. Attends le message « Installation terminée », puis ferme la fenêtre.
+4. **Double-clic sur `Veille Clips.pyw`**, puis connecte-toi à Twitch (une seule fois) :
    - **Avec mon compte Twitch (recommandé)** : le Client ID de l'appli de type « Public » est déjà rempli (il n'est pas secret) : clique sur « Se connecter avec Twitch », puis valide le code sur la page Twitch qui s'ouvre (le code est déjà copié). Chaque testeur utilise ainsi son propre compte, sans aucun secret. La connexion tient tant que l'outil sert au moins une fois tous les 30 jours.
    - **Avec les clés de l'appli** : colle le Client ID et le secret de l'appli confidentielle « Df4lk-Clips » depuis Bitwarden. Réservé à ton PC : ce secret ne se partage pas.
 5. Règle le jeu, la période, la langue, choisis si tu veux le dossier de tes clips déjà téléchargés, puis **Lancer**. À la fin, **Ouvrir les résultats** ouvre le dossier des tableaux.
 
-Si le double-clic sur `Veille Twitch.pyw` n'ouvre rien ou demande avec quoi l'ouvrir, utilise `Ouvrir Veille Twitch.bat` à la place.
+Si le double-clic sur `Veille Clips.pyw` n'ouvre rien ou demande avec quoi l'ouvrir, utilise `Ouvrir Veille Clips.bat` à la place.
 
 Important : extrais toujours le ZIP avant de lancer quoi que ce soit (sinon Windows lance les fichiers depuis un dossier temporaire et ne trouve pas les autres).
 
@@ -41,24 +41,24 @@ Récupère le Client ID affiché, à mettre dans `TWITCH_PUBLIC_CLIENT_ID` du ki
 
 ## Installation pour la ligne de commande (facultatif)
 
-1. Ouvre `twitch_veille` dans l'Explorateur, clique dans la barre d'adresse, tape `powershell` et Entrée.
+1. Ouvre `veille_clips` dans l'Explorateur, clique dans la barre d'adresse, tape `powershell` et Entrée.
 2. `python -m pip install -r requirements.txt`
 3. Copie `.env.exemple` en `.env` et colle les identifiants après les `=` (ou lance la fenêtre une fois : elle crée ce fichier).
 
 ## Lancer en ligne de commande
 
-Dans le terminal ouvert dans `twitch_veille` :
+Dans le terminal ouvert dans `veille_clips` :
 
 ```
-python veille_clips.py
+python veille_twitch.py
 ```
 
 Exemples de réglages :
 
 ```
-python veille_clips.py --jeux "VALORANT,Fortnite" --jours 7
-python veille_clips.py --langue ""          (toutes les langues)
-python veille_clips.py --chaine falkalive --dossier-clips "G:\Mon Drive\[FALKA&DAV]\BEST-OF-CLIPS\03_CLIPS\1_A_TRAITER"
+python veille_twitch.py --jeux "VALORANT,Fortnite" --jours 7
+python veille_twitch.py --langue ""          (toutes les langues)
+python veille_twitch.py --chaine falkalive --dossier-clips "G:\Mon Drive\[FALKA&DAV]\BEST-OF-CLIPS\03_CLIPS\1_A_TRAITER"
 ```
 
 Les mêmes réglages peuvent être écrits une fois pour toutes dans `.env` (`JEUX`, `JOURS`, `LANGUE`, `CHAINE_FALKA`, `DOSSIER_CLIPS`).

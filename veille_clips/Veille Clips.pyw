@@ -1,7 +1,7 @@
-"""Fenêtre de la veille Twitch : double-clic pour lancer, sans terminal.
+"""Fenêtre Veille Clips (Twitch + YouTube Shorts) : double-clic pour lancer, sans terminal.
 
-Les identifiants saisis sont enregistrés dans le fichier .env de ce dossier
-(jamais envoyé sur GitHub), pour ne pas avoir à les retaper.
+Les réglages saisis sont enregistrés dans le dossier de travail (voir
+dossier_travail.py), hors du kit et jamais envoyés sur GitHub.
 """
 
 import os
@@ -20,7 +20,7 @@ from dotenv import dotenv_values, set_key  # noqa: E402
 
 import connexion_twitch  # noqa: E402
 from dossier_travail import DOSSIER, FICHIER_ENV, SORTIE  # noqa: E402
-import veille_clips  # noqa: E402
+import veille_twitch  # noqa: E402
 import veille_youtube  # noqa: E402
 
 PERIODES = {"7 jours": 7, "30 jours": 30, "90 jours": 90}
@@ -48,7 +48,7 @@ class SortieVersFenetre:
 class Fenetre(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Veille Twitch & YouTube · BEST-OF-CLIPS")
+        self.title("Veille Clips · BEST-OF-CLIPS")
         self.minsize(620, 520)
         self.messages = queue.Queue()
         self.dossier_resultats = SORTIE
@@ -362,12 +362,12 @@ class Fenetre(tk.Tk):
                 jeton = connexion_twitch.jeton_valide(client_id)
             else:
                 client_id, secret, jeton = v["TWITCH_CLIENT_ID"], v["TWITCH_CLIENT_SECRET"], None
-            self.dossier_resultats = veille_clips.executer(
+            self.dossier_resultats = veille_twitch.executer(
                 client_id, secret, v["JEUX"], int(v["JOURS"]),
                 v["LANGUE"], 1000, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], SORTIE, jeton=jeton,
             )
             self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
-        except (veille_clips.ErreurVeille, connexion_twitch.ConnexionImpossible) as e:
+        except (veille_twitch.ErreurVeille, connexion_twitch.ConnexionImpossible) as e:
             self.messages.put(f"\nProblème : {e}\n")
         except Exception as e:  # erreur réseau ou réponse inattendue de Twitch
             self.messages.put(f"\nProblème inattendu : {e}\n")
@@ -398,7 +398,7 @@ class Fenetre(tk.Tk):
             self.dossier_resultats = veille_youtube.executer_youtube(
                 v["YOUTUBE_API_KEY"], v["YOUTUBE_REQUETES"], v["JOURS_YT"], v["LANGUE_YT"], 2, SORTIE)
             self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
-        except veille_clips.ErreurVeille as e:
+        except veille_twitch.ErreurVeille as e:
             self.messages.put(f"\nProblème : {e}\n")
         except Exception as e:
             self.messages.put(f"\nProblème inattendu : {e}\n")

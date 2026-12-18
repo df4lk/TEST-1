@@ -1,4 +1,4 @@
-"""Veille Twitch pour BEST-OF-CLIPS.
+"""Veille Clips, partie Twitch (BEST-OF-CLIPS).
 
 Interroge l'API Twitch Helix pour savoir quels clips et quels streamers
 marchent le mieux sur les jeux de Falka, et range le résultat dans des
@@ -7,8 +7,8 @@ tableaux CSV qui s'ouvrent dans Excel ou Google Sheets.
 Les identifiants de l'application Twitch sont lus dans le fichier .env
 (à côté de ce script), jamais écrits dans le code.
 
-Lancement :  python veille_clips.py
-Aide :       python veille_clips.py --help
+Lancement :  python veille_twitch.py
+Aide :       python veille_twitch.py --help
 """
 
 import argparse
