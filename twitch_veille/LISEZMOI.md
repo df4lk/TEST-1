@@ -38,7 +38,7 @@ Exemples de réglages :
 ```
 python veille_clips.py --jeux "VALORANT,Fortnite" --jours 7
 python veille_clips.py --langue ""          (toutes les langues)
-python veille_clips.py --chaine falka_login --dossier-clips "G:\Mon Drive\[FALKA&DAV]\BEST-OF-CLIPS\03_CLIPS\1_A_TRAITER"
+python veille_clips.py --chaine falkalive --dossier-clips "G:\Mon Drive\[FALKA&DAV]\BEST-OF-CLIPS\03_CLIPS\1_A_TRAITER"
 ```
 
 Les mêmes réglages peuvent être écrits une fois pour toutes dans `.env` (`JEUX`, `JOURS`, `LANGUE`, `CHAINE_FALKA`, `DOSSIER_CLIPS`).
