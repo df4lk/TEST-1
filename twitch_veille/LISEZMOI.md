@@ -67,3 +67,20 @@ Les mêmes réglages peuvent être écrits une fois pour toutes dans `.env` (`JE
 - Twitch renvoie les clips du plus vu au moins vu, au plus environ 1 000 par recherche, sans filtre de langue. Le script découpe donc la période en semaines et lit jusqu'à 1 000 clips par semaine, puis trie par langue.
 - La ligne de commande utilise les clés de l'appli (Client ID + secret) ; la connexion par compte Twitch passe par la fenêtre.
 - Le nombre d'abonnés d'une chaîne n'est pas lisible avec ce type de connexion ; le classement se fait sur les vues des clips.
+
+## Onglet « YouTube Shorts »
+
+Cherche les Shorts les plus vus sur un mot-clé (Valorant par défaut), en français et dans le monde, et sort deux tableaux par zone : `…_youtube_shorts_….csv` (vues, likes, durée, chaîne, titre, lien) et `…_youtube_chaines_….csv` (les chaînes qui publient le plus de Shorts qui marchent). Les colonnes **montage** (brut / léger / travaillé) et **notes** sont à remplir en regardant les vidéos ; les chaînes « travaillé » vont dans `REFERENCES_YOUTUBE.md`.
+
+Seuls les liens et les chiffres sont récupérés, via l'API officielle : aucune vidéo n'est téléchargée.
+
+### Obtenir la clé API YouTube (gratuit, une fois)
+
+1. Va sur https://console.cloud.google.com/ et connecte-toi avec un compte Google.
+2. En haut, « Sélectionner un projet » → « Nouveau projet » → nom `veille-clips` → Créer.
+3. Menu ☰ → « API et services » → « Bibliothèque » → cherche **YouTube Data API v3** → « Activer ».
+4. « API et services » → « Identifiants » → « Créer des identifiants » → « Clé API ». Copie la clé.
+5. Conseillé : clique sur la clé → « Restreindre la clé » → coche seulement « YouTube Data API v3 » → Enregistrer.
+6. Colle la clé dans l'onglet YouTube Shorts de la fenêtre (elle est gardée dans `.env`, jamais envoyée sur GitHub).
+
+Quota gratuit : 10 000 unités par jour ; une veille complète (monde + FR, 1 mot-clé) en utilise environ 400.

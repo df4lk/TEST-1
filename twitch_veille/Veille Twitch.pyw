@@ -20,6 +20,7 @@ from dotenv import dotenv_values, set_key  # noqa: E402
 
 import connexion_twitch  # noqa: E402
 import veille_clips  # noqa: E402
+import veille_youtube  # noqa: E402
 
 FICHIER_ENV = ICI / ".env"
 PERIODES = {"7 jours": 7, "30 jours": 30, "90 jours": 90}
@@ -47,7 +48,7 @@ class SortieVersFenetre:
 class Fenetre(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Veille Twitch · BEST-OF-CLIPS")
+        self.title("Veille Twitch & YouTube · BEST-OF-CLIPS")
         self.minsize(620, 520)
         self.messages = queue.Queue()
         self.dossier_resultats = ICI / "sortie"
@@ -62,6 +63,10 @@ class Fenetre(tk.Tk):
         self.jeux = tk.StringVar(value=reglages.get("JEUX") or "VALORANT")
         self.chaine = tk.StringVar(value=reglages.get("CHAINE_FALKA") or "falkalive")
         self.dossier_clips = tk.StringVar(value=reglages.get("DOSSIER_CLIPS") or "")
+        self.cle_youtube = tk.StringVar(value=reglages.get("YOUTUBE_API_KEY") or "")
+        self.requetes_youtube = tk.StringVar(value=reglages.get("YOUTUBE_REQUETES") or "valorant")
+        self.periode_youtube = tk.StringVar(value="30 jours")
+        self.langue_youtube = tk.StringVar(value="Français + monde")
         jours = str(reglages.get("JOURS") or "30")
         self.periode = tk.StringVar(value=next((k for k, v in PERIODES.items() if str(v) == jours), "30 jours"))
         langue = reglages.get("LANGUE", "fr") or ""
@@ -75,8 +80,11 @@ class Fenetre(tk.Tk):
     # ---------------------------------------------------------------- interface
 
     def construire(self):
-        cadre = ttk.Frame(self, padding=14)
-        cadre.pack(fill="both", expand=True)
+        onglets = ttk.Notebook(self)
+        onglets.pack(fill="both", expand=True)
+        cadre = ttk.Frame(onglets, padding=14)
+        onglets.add(cadre, text="Clips Twitch")
+        self.construire_youtube(onglets)
         cadre.columnconfigure(1, weight=1)
 
         connexion = ttk.LabelFrame(cadre, text="Connexion à Twitch", padding=10)
@@ -136,9 +144,42 @@ class Fenetre(tk.Tk):
         self.bouton_ouvrir.pack(side="left", padx=8)
         ligne += 1
 
-        self.suivi = tk.Text(cadre, height=12, wrap="word", state="disabled")
-        self.suivi.grid(row=ligne, column=0, columnspan=3, sticky="nsew")
+        self.suivi_twitch = tk.Text(cadre, height=12, wrap="word", state="disabled")
+        self.suivi_twitch.grid(row=ligne, column=0, columnspan=3, sticky="nsew")
         cadre.rowconfigure(ligne, weight=1)
+        self.suivi = self.suivi_twitch
+
+    def construire_youtube(self, onglets):
+        cadre = ttk.Frame(onglets, padding=14)
+        onglets.add(cadre, text="YouTube Shorts")
+        cadre.columnconfigure(1, weight=1)
+
+        ttk.Label(cadre, text="Trouve les Shorts les plus vus et les chaînes qui les publient. "
+                              "Remplis ensuite la colonne « montage » (brut / léger / travaillé).",
+                  wraplength=560).grid(row=0, column=0, columnspan=3, sticky="w")
+        ttk.Label(cadre, text="Clé API YouTube").grid(row=1, column=0, sticky="w", pady=(10, 2))
+        ttk.Entry(cadre, textvariable=self.cle_youtube, show="•").grid(row=1, column=1, sticky="ew", pady=(10, 2))
+        ttk.Button(cadre, text="Obtenir une clé…", command=lambda: webbrowser.open(
+            "https://console.cloud.google.com/apis/library/youtube.googleapis.com")).grid(
+            row=1, column=2, padx=(6, 0), pady=(10, 2))
+        ttk.Label(cadre, text="Mots-clés (séparés par des virgules)").grid(row=2, column=0, sticky="w", pady=4)
+        ttk.Entry(cadre, textvariable=self.requetes_youtube).grid(row=2, column=1, columnspan=2, sticky="ew")
+        ttk.Label(cadre, text="Période").grid(row=3, column=0, sticky="w", pady=4)
+        ttk.Combobox(cadre, textvariable=self.periode_youtube, values=list(PERIODES), state="readonly",
+                     width=12).grid(row=3, column=1, sticky="w")
+        ttk.Label(cadre, text="Tableaux à produire").grid(row=4, column=0, sticky="w", pady=4)
+        ttk.Combobox(cadre, textvariable=self.langue_youtube, values=list(LANGUES), state="readonly",
+                     width=16).grid(row=4, column=1, sticky="w")
+
+        boutons = ttk.Frame(cadre)
+        boutons.grid(row=5, column=0, columnspan=3, sticky="ew", pady=12)
+        self.bouton_lancer_youtube = ttk.Button(boutons, text="Lancer", command=self.lancer_youtube)
+        self.bouton_lancer_youtube.pack(side="left")
+        ttk.Button(boutons, text="Ouvrir les résultats", command=self.ouvrir_resultats).pack(side="left", padx=8)
+
+        self.suivi_youtube = tk.Text(cadre, height=12, wrap="word", state="disabled")
+        self.suivi_youtube.grid(row=6, column=0, columnspan=3, sticky="nsew")
+        cadre.rowconfigure(6, weight=1)
 
     def ecrire(self, texte):
         self.suivi.configure(state="normal")
@@ -158,6 +199,7 @@ class Fenetre(tk.Tk):
                 fonction(*arguments)
             elif message == "__FIN__":
                 self.bouton_lancer.configure(state="normal")
+                self.bouton_lancer_youtube.configure(state="normal")
             else:
                 self.ecrire(message)
         self.after(100, self.lire_messages)
@@ -282,6 +324,8 @@ class Fenetre(tk.Tk):
             "LANGUE": LANGUES[self.langue.get()],
             "CHAINE_FALKA": self.chaine.get().strip(),
             "DOSSIER_CLIPS": self.dossier_clips.get().strip(),
+            "YOUTUBE_API_KEY": self.cle_youtube.get().strip(),
+            "YOUTUBE_REQUETES": self.requetes_youtube.get().strip(),
         }
         for cle, valeur in valeurs.items():
             set_key(str(FICHIER_ENV), cle, valeur, quote_mode="never")
@@ -300,6 +344,8 @@ class Fenetre(tk.Tk):
             return
         valeurs = self.enregistrer_reglages()
         self.bouton_lancer.configure(state="disabled")
+        self.bouton_lancer_youtube.configure(state="disabled")
+        self.suivi = self.suivi_twitch
         self.suivi.configure(state="normal")
         self.suivi.delete("1.0", "end")
         self.suivi.configure(state="disabled")
@@ -322,6 +368,37 @@ class Fenetre(tk.Tk):
         except (veille_clips.ErreurVeille, connexion_twitch.ConnexionImpossible) as e:
             self.messages.put(f"\nProblème : {e}\n")
         except Exception as e:  # erreur réseau ou réponse inattendue de Twitch
+            self.messages.put(f"\nProblème inattendu : {e}\n")
+        finally:
+            sys.stdout = ancienne_sortie
+            self.messages.put("__FIN__")
+
+    def lancer_youtube(self):
+        if not self.cle_youtube.get().strip():
+            messagebox.showwarning("Clé manquante",
+                                   "Colle ta clé API YouTube (bouton « Obtenir une clé… » pour en créer une).")
+            return
+        valeurs = self.enregistrer_reglages()
+        valeurs["JOURS_YT"] = PERIODES[self.periode_youtube.get()]
+        valeurs["LANGUE_YT"] = LANGUES[self.langue_youtube.get()]
+        self.bouton_lancer.configure(state="disabled")
+        self.bouton_lancer_youtube.configure(state="disabled")
+        self.suivi = self.suivi_youtube
+        self.suivi.configure(state="normal")
+        self.suivi.delete("1.0", "end")
+        self.suivi.configure(state="disabled")
+        threading.Thread(target=self.travail_youtube, args=(valeurs,), daemon=True).start()
+
+    def travail_youtube(self, v):
+        ancienne_sortie = sys.stdout
+        sys.stdout = SortieVersFenetre(self.messages)
+        try:
+            self.dossier_resultats = veille_youtube.executer_youtube(
+                v["YOUTUBE_API_KEY"], v["YOUTUBE_REQUETES"], v["JOURS_YT"], v["LANGUE_YT"], 2, ICI / "sortie")
+            self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
+        except veille_clips.ErreurVeille as e:
+            self.messages.put(f"\nProblème : {e}\n")
+        except Exception as e:
             self.messages.put(f"\nProblème inattendu : {e}\n")
         finally:
             sys.stdout = ancienne_sortie
