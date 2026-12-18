@@ -206,24 +206,64 @@ class Fenetre(tk.Tk):
         threading.Thread(target=self.flux_connexion, args=(client_id,), daemon=True).start()
 
     def flux_connexion(self, client_id):
+        self.annuler_connexion = False
         try:
             infos = connexion_twitch.demarrer(client_id)
             self.ui(self.montrer_code, infos)
-            connexion_twitch.attendre(client_id, infos)
+            connexion_twitch.attendre(client_id, infos, lambda: self.annuler_connexion)
             pseudo = connexion_twitch.qui_est_connecte()
             self.ui(self.afficher_connexion, pseudo)
         except Exception as e:
             self.ui(self.etat_connexion.set, f"Échec : {e}")
         finally:
             self.connexion_en_cours = False
+            self.ui(self.fermer_code)
             self.ui(self.bouton_connexion.configure, {"state": "normal"})
 
     def montrer_code(self, infos):
+        """Petite fenêtre avec le code, valable 30 minutes, à valider sur Twitch."""
         code = infos["user_code"]
+        lien = infos["verification_uri"]
+        self.etat_connexion.set("En attente de la validation sur Twitch…")
+        self.fenetre_code = tk.Toplevel(self)
+        self.fenetre_code.title("Se connecter avec Twitch")
+        self.fenetre_code.resizable(False, False)
+        self.fenetre_code.protocol("WM_DELETE_WINDOW", self.annuler)
+        cadre = ttk.Frame(self.fenetre_code, padding=16)
+        cadre.pack()
+        ttk.Label(cadre, text="Sur la page Twitch, connecte-toi avec le compte voulu,\n"
+                              "puis saisis ce code, pas ton pseudo (valable 30 minutes) :").pack(anchor="w")
+        champ = ttk.Entry(cadre, font=("Segoe UI", 22, "bold"), width=12, justify="center")
+        champ.insert(0, code)
+        champ.configure(state="readonly")
+        champ.pack(pady=10)
+        ttk.Label(cadre, text="N'utilise que ce code-là : chaque nouvel essai en crée un autre\n"
+                              "et rend le précédent invalide.").pack(anchor="w")
+        boutons = ttk.Frame(cadre)
+        boutons.pack(pady=(12, 0), fill="x")
+        ttk.Button(boutons, text="Ouvrir la page Twitch",
+                   command=lambda: webbrowser.open(lien)).pack(side="left")
+        ttk.Button(boutons, text="Copier le code",
+                   command=lambda: self.copier(code)).pack(side="left", padx=6)
+        ttk.Button(boutons, text="Copier le lien (autre navigateur)",
+                   command=lambda: self.copier(lien)).pack(side="left")
+        ttk.Button(cadre, text="Annuler", command=self.annuler).pack(anchor="e", pady=(10, 0))
+        self.copier(code)
+        webbrowser.open(lien)
+
+    def copier(self, texte):
         self.clipboard_clear()
-        self.clipboard_append(code)
-        self.etat_connexion.set(f"Code : {code} (copié). Valide-le sur la page Twitch qui vient de s'ouvrir…")
-        webbrowser.open(infos["verification_uri"])
+        self.clipboard_append(texte)
+
+    def annuler(self):
+        self.annuler_connexion = True
+        self.fermer_code()
+
+    def fermer_code(self):
+        fenetre = getattr(self, "fenetre_code", None)
+        if fenetre is not None and fenetre.winfo_exists():
+            fenetre.destroy()
+        self.fenetre_code = None
 
     def choisir_dossier(self):
         dossier = filedialog.askdirectory(title="Dossier des clips .mp4 déjà téléchargés")
