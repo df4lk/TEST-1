@@ -12,7 +12,9 @@ Ce script interroge l'API officielle de Twitch et sort 4 tableaux (CSV, à ouvri
 
 Seules des informations sont lues (quelques dizaines de Ko) : aucune vidéo n'est téléchargée.
 
-Les tableaux arrivent dans le dossier `sortie/`, avec la date et l'heure dans le nom.
+## Dossier de travail (hors du kit)
+
+Réglages (`.env`), connexion Twitch (`jeton_twitch.json`) et résultats (`sortie/`) sont rangés dans **`C:\Forge du Faucon\Veille`** (ou `<dossier perso>\Forge du Faucon\Veille` si `C:\Forge du Faucon` n'existe pas). On peut donc supprimer le kit et en extraire une nouvelle version sans rien perdre. Le chemin est rappelé en bas de la fenêtre.
 
 ## Le plus simple : la fenêtre (sans terminal)
 
