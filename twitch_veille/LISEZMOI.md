@@ -17,7 +17,7 @@ Les tableaux arrivent dans le dossier `sortie/`, avec la date et l'heure dans le
 2. **Récupérer le code** : ZIP téléchargé depuis GitHub, clic droit → « Extraire tout ».
 3. Dans le dossier `twitch_veille`, **double-clic sur `Installer (une fois).bat`**. Attends le message « Installation terminée », puis ferme la fenêtre.
 4. **Double-clic sur `Veille Twitch.pyw`**, puis connecte-toi à Twitch (une seule fois) :
-   - **Avec mon compte Twitch (recommandé)** : colle le Client ID de l'appli de type « Public » (il n'est pas secret et peut être pré-rempli dans le kit), clique sur « Se connecter avec Twitch », puis valide le code sur la page Twitch qui s'ouvre (le code est déjà copié). Chaque testeur utilise ainsi son propre compte, sans aucun secret. La connexion tient tant que l'outil sert au moins une fois tous les 30 jours.
+   - **Avec mon compte Twitch (recommandé)** : le Client ID de l'appli de type « Public » est déjà rempli (il n'est pas secret) : clique sur « Se connecter avec Twitch », puis valide le code sur la page Twitch qui s'ouvre (le code est déjà copié). Chaque testeur utilise ainsi son propre compte, sans aucun secret. La connexion tient tant que l'outil sert au moins une fois tous les 30 jours.
    - **Avec les clés de l'appli** : colle le Client ID et le secret de l'appli confidentielle « Df4lk-Clips » depuis Bitwarden. Réservé à ton PC : ce secret ne se partage pas.
 5. Règle le jeu, la période, la langue, choisis si tu veux le dossier de tes clips déjà téléchargés, puis **Lancer**. À la fin, **Ouvrir les résultats** ouvre le dossier des tableaux.
 

@@ -24,6 +24,8 @@ import veille_clips  # noqa: E402
 FICHIER_ENV = ICI / ".env"
 PERIODES = {"7 jours": 7, "30 jours": 30, "90 jours": 90}
 LANGUES = {"Français": "fr", "Anglais": "en", "Toutes": ""}
+# Client ID de l'appli Twitch de type Public du projet (pas un secret).
+CLIENT_ID_PUBLIC_KIT = "iwemsqvh64hqcqlskbxv65potxszct"
 MODE_COMPTE = "compte"
 MODE_CLES = "cles"
 
@@ -52,7 +54,7 @@ class Fenetre(tk.Tk):
 
         reglages = dotenv_values(FICHIER_ENV) if FICHIER_ENV.exists() else {}
         self.mode = tk.StringVar(value=reglages.get("MODE_CONNEXION") or MODE_COMPTE)
-        self.public_client_id = tk.StringVar(value=reglages.get("TWITCH_PUBLIC_CLIENT_ID") or "")
+        self.public_client_id = tk.StringVar(value=reglages.get("TWITCH_PUBLIC_CLIENT_ID") or CLIENT_ID_PUBLIC_KIT)
         self.etat_connexion = tk.StringVar(value="Pas connecté")
         self.connexion_en_cours = False
         self.client_id = tk.StringVar(value=reglages.get("TWITCH_CLIENT_ID") or "")
