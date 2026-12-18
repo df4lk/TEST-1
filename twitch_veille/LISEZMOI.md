@@ -4,10 +4,13 @@ Ce script interroge l'API officielle de Twitch et sort 4 tableaux (CSV, à ouvri
 
 | Fichier | Contenu |
 | --- | --- |
-| `…_top_clips.csv` | Les clips les plus vus sur les jeux choisis, sur la période (vues, streamer, titre, durée, lien) |
-| `…_top_streamers.csv` | Les streamers qui ont le plus de clips dans ce top, avec leurs vues totales et moyennes et leur meilleur clip |
-| `…_clips_<chaine>.csv` | Les clips de la chaîne de Falka, du plus vu au moins vu (si `CHAINE_FALKA` est rempli) |
-| `…_mes_clips_telecharges.csv` | Les stats Twitch des clips déjà téléchargés, retrouvés grâce au nom des fichiers .mp4 (si `DOSSIER_CLIPS` est rempli) |
+| `…_top_clips_monde.csv` | Les 300 clips les plus vus sur les jeux choisis, toutes langues |
+| `…_top_streamers_monde.csv` | Les streamers de ce top mondial : nombre de clips, vues totales et moyennes, meilleur clip |
+| `…_top_clips_fr.csv` / `…_top_streamers_fr.csv` | Les mêmes tableaux pour les clips en français (ou la langue choisie) |
+| `…_clips_<chaine>.csv` | Les clips de la chaîne de Falka, du plus vu au moins vu |
+| `…_mes_clips_telecharges.csv` | Les stats Twitch des clips déjà téléchargés, retrouvés grâce au nom des fichiers .mp4 |
+
+Seules des informations sont lues (quelques dizaines de Ko) : aucune vidéo n'est téléchargée.
 
 Les tableaux arrivent dans le dossier `sortie/`, avec la date et l'heure dans le nom.
 
@@ -61,6 +64,6 @@ Les mêmes réglages peuvent être écrits une fois pour toutes dans `.env` (`JE
 ## Bon à savoir
 
 - Le nom de jeu doit être exactement celui de Twitch (ex. `VALORANT`, `League of Legends`, `Grand Theft Auto V`).
-- Twitch renvoie les clips du plus vu au moins vu. Le filtre de langue s'applique ensuite, donc `--nombre` (500 par défaut) règle combien de clips sont lus avant ce filtre.
+- Twitch renvoie les clips du plus vu au moins vu, au plus environ 1 000 par recherche, sans filtre de langue. Le script découpe donc la période en semaines et lit jusqu'à 1 000 clips par semaine, puis trie par langue.
 - La ligne de commande utilise les clés de l'appli (Client ID + secret) ; la connexion par compte Twitch passe par la fenêtre.
 - Le nombre d'abonnés d'une chaîne n'est pas lisible avec ce type de connexion ; le classement se fait sur les vues des clips.

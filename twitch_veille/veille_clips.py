@@ -102,17 +102,31 @@ def trouver_jeux(twitch, noms):
     return jeux
 
 
-def top_clips_du_jeu(twitch, jeu, debut, fin, nombre, langue):
-    clips = twitch.get_pages(
-        "clips",
-        {"game_id": jeu["id"], "started_at": debut, "ended_at": fin},
-        nombre,
-    )
-    if langue:
-        clips = [c for c in clips if c.get("language") == langue]
-    for c in clips:
-        c["jeu"] = jeu["name"]
-    return clips
+def top_clips_du_jeu(twitch, jeu, debut, fin, nombre):
+    """Lit les clips les plus vus du jeu, toutes langues.
+
+    Twitch ne renvoie qu'environ 1 000 clips par recherche : la période est
+    donc découpée en tranches de 7 jours, lues chacune jusqu'à `nombre` clips,
+    pour aller chercher plus loin que le haut du classement mondial (et
+    trouver ainsi davantage de clips en français).
+    """
+    vus = {}
+    tranche_debut = debut
+    while tranche_debut < fin:
+        tranche_fin = min(tranche_debut + timedelta(days=7), fin)
+        for c in twitch.get_pages(
+            "clips",
+            {"game_id": jeu["id"], "started_at": date_api(tranche_debut), "ended_at": date_api(tranche_fin)},
+            nombre,
+        ):
+            c["jeu"] = jeu["name"]
+            vus[c["id"]] = c
+        tranche_debut = tranche_fin
+    return list(vus.values())
+
+
+def date_api(moment):
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def classer_streamers(clips):
@@ -222,8 +236,8 @@ def lire_arguments():
                    help="Période analysée, en jours (défaut : 30)")
     p.add_argument("--langue", default=os.getenv("LANGUE", "fr"),
                    help="Langue des clips (fr, en…). Vide = toutes (défaut : fr)")
-    p.add_argument("--nombre", type=int, default=int(os.getenv("NOMBRE", "500")),
-                   help="Nombre de clips lus par jeu, avant filtre de langue (défaut : 500)")
+    p.add_argument("--nombre", type=int, default=int(os.getenv("NOMBRE", "1000")),
+                   help="Clips lus par jeu et par semaine, toutes langues (défaut et maximum Twitch : 1000)")
     p.add_argument("--chaine", default=os.getenv("CHAINE_FALKA", ""),
                    help="Login Twitch de Falka, pour classer ses propres clips")
     p.add_argument("--dossier-clips", default=os.getenv("DOSSIER_CLIPS", ""),
@@ -240,8 +254,7 @@ def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, doss
 
     fin = datetime.now(timezone.utc)
     debut = fin - timedelta(days=jours)
-    debut_txt = debut.strftime("%Y-%m-%dT%H:%M:%SZ")
-    fin_txt = fin.strftime("%Y-%m-%dT%H:%M:%SZ")
+    debut_txt, fin_txt = date_api(debut), date_api(fin)
     sortie = Path(sortie)
     sortie.mkdir(parents=True, exist_ok=True)
     horodatage = fin.astimezone().strftime("%Y-%m-%d_%Hh%M")
@@ -250,18 +263,25 @@ def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, doss
     twitch = Twitch(client_id, client_secret, jeton)
 
     noms_jeux = [j.strip() for j in jeux.split(",") if j.strip()]
-    print(f"Jeux : {', '.join(noms_jeux)} · {jours} derniers jours · langue : {langue or 'toutes'}")
+    print(f"Jeux : {', '.join(noms_jeux)} · {jours} derniers jours")
     tous_les_clips = []
     for jeu in trouver_jeux(twitch, noms_jeux):
-        clips = top_clips_du_jeu(twitch, jeu, debut_txt, fin_txt, nombre, langue)
-        print(f"  {jeu['name']} : {len(clips)} clips retenus")
+        print(f"  {jeu['name']} : lecture des clips (quelques secondes)…")
+        clips = top_clips_du_jeu(twitch, jeu, debut, fin, nombre)
+        print(f"  {jeu['name']} : {len(clips)} clips lus, toutes langues")
         tous_les_clips.extend(clips)
     tous_les_clips.sort(key=lambda c: c["view_count"], reverse=True)
 
     print("Écriture des tableaux…")
-    ecrire_csv(sortie / f"{horodatage}_top_clips.csv",
-               [ligne_clip(c, ["jeu"]) for c in tous_les_clips])
-    ecrire_csv(sortie / f"{horodatage}_top_streamers.csv", classer_streamers(tous_les_clips))
+    # Top mondial : les 300 clips les plus vus, et les streamers qui y figurent.
+    monde = tous_les_clips[:300]
+    ecrire_csv(sortie / f"{horodatage}_top_clips_monde.csv", [ligne_clip(c, ["jeu"]) for c in monde])
+    ecrire_csv(sortie / f"{horodatage}_top_streamers_monde.csv", classer_streamers(monde))
+    if langue:
+        local = [c for c in tous_les_clips if c.get("language") == langue][:300]
+        print(f"  Clips en « {langue} » retenus : {len(local)}")
+        ecrire_csv(sortie / f"{horodatage}_top_clips_{langue}.csv", [ligne_clip(c, ["jeu"]) for c in local])
+        ecrire_csv(sortie / f"{horodatage}_top_streamers_{langue}.csv", classer_streamers(local))
 
     if chaine:
         clips = clips_de_la_chaine(twitch, chaine, debut_txt, fin_txt, 200)

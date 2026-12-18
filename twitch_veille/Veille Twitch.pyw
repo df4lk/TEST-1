@@ -23,7 +23,7 @@ import veille_clips  # noqa: E402
 
 FICHIER_ENV = ICI / ".env"
 PERIODES = {"7 jours": 7, "30 jours": 30, "90 jours": 90}
-LANGUES = {"Français": "fr", "Anglais": "en", "Toutes": ""}
+LANGUES = {"Français + monde": "fr", "Anglais + monde": "en", "Monde seulement": ""}
 # Client ID de l'appli Twitch de type Public du projet (pas un secret).
 CLIENT_ID_PUBLIC_KIT = "iwemsqvh64hqcqlskbxv65potxszct"
 MODE_COMPTE = "compte"
@@ -65,7 +65,7 @@ class Fenetre(tk.Tk):
         jours = str(reglages.get("JOURS") or "30")
         self.periode = tk.StringVar(value=next((k for k, v in PERIODES.items() if str(v) == jours), "30 jours"))
         langue = reglages.get("LANGUE", "fr") or ""
-        self.langue = tk.StringVar(value=next((k for k, v in LANGUES.items() if v == langue), "Français"))
+        self.langue = tk.StringVar(value=next((k for k, v in LANGUES.items() if v == langue), "Français + monde"))
 
         self.construire()
         self.changer_mode()
@@ -117,7 +117,7 @@ class Fenetre(tk.Tk):
         ttk.Combobox(cadre, textvariable=self.periode, values=list(PERIODES), state="readonly",
                      width=12).grid(row=ligne, column=1, sticky="w")
         ligne += 1
-        ttk.Label(cadre, text="Langue des clips").grid(row=ligne, column=0, sticky="w", pady=4)
+        ttk.Label(cadre, text="Tableaux à produire").grid(row=ligne, column=0, sticky="w", pady=4)
         ttk.Combobox(cadre, textvariable=self.langue, values=list(LANGUES), state="readonly",
                      width=12).grid(row=ligne, column=1, sticky="w")
         ligne += 1
@@ -316,7 +316,7 @@ class Fenetre(tk.Tk):
                 client_id, secret, jeton = v["TWITCH_CLIENT_ID"], v["TWITCH_CLIENT_SECRET"], None
             self.dossier_resultats = veille_clips.executer(
                 client_id, secret, v["JEUX"], int(v["JOURS"]),
-                v["LANGUE"], 500, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], ICI / "sortie", jeton=jeton,
+                v["LANGUE"], 1000, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], ICI / "sortie", jeton=jeton,
             )
             self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
         except (veille_clips.ErreurVeille, connexion_twitch.ConnexionImpossible) as e:
