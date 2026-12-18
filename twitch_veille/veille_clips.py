@@ -41,8 +41,13 @@ class ErreurVeille(Exception):
 
 
 class Twitch:
-    def __init__(self, client_id, client_secret):
+    def __init__(self, client_id, client_secret=None, jeton=None):
+        """Connexion avec le secret (appli Confidentielle) ou avec un jeton
+        déjà obtenu par « Se connecter avec Twitch » (appli Public)."""
         self.client_id = client_id
+        if jeton:
+            self.jeton = jeton
+            return
         reponse = requests.post(
             URL_JETON,
             data={
@@ -227,9 +232,10 @@ def lire_arguments():
     return p.parse_args()
 
 
-def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, dossier_clips, sortie):
+def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, dossier_clips, sortie,
+             jeton=None):
     """Fait toute la veille. Utilisé par la ligne de commande et par la fenêtre."""
-    if not client_id or not client_secret:
+    if not client_id or not (client_secret or jeton):
         raise ErreurVeille("Il manque le Client ID ou le secret Twitch.")
 
     fin = datetime.now(timezone.utc)
@@ -241,7 +247,7 @@ def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, doss
     horodatage = fin.astimezone().strftime("%Y-%m-%d_%Hh%M")
 
     print("Connexion à Twitch…")
-    twitch = Twitch(client_id, client_secret)
+    twitch = Twitch(client_id, client_secret, jeton)
 
     noms_jeux = [j.strip() for j in jeux.split(",") if j.strip()]
     print(f"Jeux : {', '.join(noms_jeux)} · {jours} derniers jours · langue : {langue or 'toutes'}")

@@ -9,6 +9,7 @@ import queue
 import sys
 import threading
 import tkinter as tk
+import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -17,11 +18,14 @@ sys.path.insert(0, str(ICI))
 
 from dotenv import dotenv_values, set_key  # noqa: E402
 
+import connexion_twitch  # noqa: E402
 import veille_clips  # noqa: E402
 
 FICHIER_ENV = ICI / ".env"
 PERIODES = {"7 jours": 7, "30 jours": 30, "90 jours": 90}
 LANGUES = {"Français": "fr", "Anglais": "en", "Toutes": ""}
+MODE_COMPTE = "compte"
+MODE_CLES = "cles"
 
 
 class SortieVersFenetre:
@@ -47,6 +51,10 @@ class Fenetre(tk.Tk):
         self.dossier_resultats = ICI / "sortie"
 
         reglages = dotenv_values(FICHIER_ENV) if FICHIER_ENV.exists() else {}
+        self.mode = tk.StringVar(value=reglages.get("MODE_CONNEXION") or MODE_COMPTE)
+        self.public_client_id = tk.StringVar(value=reglages.get("TWITCH_PUBLIC_CLIENT_ID") or "")
+        self.etat_connexion = tk.StringVar(value="Pas connecté")
+        self.connexion_en_cours = False
         self.client_id = tk.StringVar(value=reglages.get("TWITCH_CLIENT_ID") or "")
         self.client_secret = tk.StringVar(value=reglages.get("TWITCH_CLIENT_SECRET") or "")
         self.jeux = tk.StringVar(value=reglages.get("JEUX") or "VALORANT")
@@ -58,7 +66,9 @@ class Fenetre(tk.Tk):
         self.langue = tk.StringVar(value=next((k for k, v in LANGUES.items() if v == langue), "Français"))
 
         self.construire()
+        self.changer_mode()
         self.after(100, self.lire_messages)
+        threading.Thread(target=self.verifier_connexion, daemon=True).start()
 
     # ---------------------------------------------------------------- interface
 
@@ -67,13 +77,32 @@ class Fenetre(tk.Tk):
         cadre.pack(fill="both", expand=True)
         cadre.columnconfigure(1, weight=1)
 
-        cles = ttk.LabelFrame(cadre, text="Appli Twitch (depuis Bitwarden, saisie une seule fois)", padding=10)
-        cles.grid(row=0, column=0, columnspan=3, sticky="ew")
-        cles.columnconfigure(1, weight=1)
-        ttk.Label(cles, text="Client ID").grid(row=0, column=0, sticky="w", pady=2)
-        ttk.Entry(cles, textvariable=self.client_id).grid(row=0, column=1, sticky="ew", padx=6)
-        ttk.Label(cles, text="Secret").grid(row=1, column=0, sticky="w", pady=2)
-        ttk.Entry(cles, textvariable=self.client_secret, show="•").grid(row=1, column=1, sticky="ew", padx=6)
+        connexion = ttk.LabelFrame(cadre, text="Connexion à Twitch", padding=10)
+        connexion.grid(row=0, column=0, columnspan=3, sticky="ew")
+        connexion.columnconfigure(0, weight=1)
+        ttk.Radiobutton(connexion, text="Avec mon compte Twitch (recommandé, aucun secret)",
+                        variable=self.mode, value=MODE_COMPTE, command=self.changer_mode).grid(
+            row=0, column=0, sticky="w")
+        ttk.Radiobutton(connexion, text="Avec les clés de l'appli (Client ID + secret depuis Bitwarden)",
+                        variable=self.mode, value=MODE_CLES, command=self.changer_mode).grid(
+            row=1, column=0, sticky="w")
+
+        self.zone_compte = ttk.Frame(connexion)
+        self.zone_compte.columnconfigure(1, weight=1)
+        ttk.Label(self.zone_compte, text="Client ID (appli Public)").grid(row=0, column=0, sticky="w", pady=2)
+        ttk.Entry(self.zone_compte, textvariable=self.public_client_id).grid(row=0, column=1, sticky="ew", padx=6)
+        ttk.Label(self.zone_compte, textvariable=self.etat_connexion).grid(row=1, column=0, columnspan=2,
+                                                                            sticky="w", pady=(6, 0))
+        self.bouton_connexion = ttk.Button(self.zone_compte, text="Se connecter avec Twitch",
+                                           command=self.connecter_ou_deconnecter)
+        self.bouton_connexion.grid(row=1, column=1, sticky="e", pady=(6, 0))
+
+        self.zone_cles = ttk.Frame(connexion)
+        self.zone_cles.columnconfigure(1, weight=1)
+        ttk.Label(self.zone_cles, text="Client ID").grid(row=0, column=0, sticky="w", pady=2)
+        ttk.Entry(self.zone_cles, textvariable=self.client_id).grid(row=0, column=1, sticky="ew", padx=6)
+        ttk.Label(self.zone_cles, text="Secret").grid(row=1, column=0, sticky="w", pady=2)
+        ttk.Entry(self.zone_cles, textvariable=self.client_secret, show="•").grid(row=1, column=1, sticky="ew", padx=6)
 
         ligne = 1
         for texte, variable in (("Jeux (séparés par des virgules)", self.jeux),
@@ -115,16 +144,84 @@ class Fenetre(tk.Tk):
         self.suivi.see("end")
         self.suivi.configure(state="disabled")
 
+    def ui(self, fonction, *arguments):
+        """Demande une mise à jour de la fenêtre depuis un travail en arrière-plan."""
+        self.messages.put((fonction, arguments))
+
     def lire_messages(self):
         while not self.messages.empty():
             message = self.messages.get()
-            if message == "__FIN__":
+            if isinstance(message, tuple):
+                fonction, arguments = message
+                fonction(*arguments)
+            elif message == "__FIN__":
                 self.bouton_lancer.configure(state="normal")
             else:
                 self.ecrire(message)
         self.after(100, self.lire_messages)
 
     # ---------------------------------------------------------------- actions
+
+    def changer_mode(self):
+        if self.mode.get() == MODE_COMPTE:
+            self.zone_cles.grid_forget()
+            self.zone_compte.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+        else:
+            self.zone_compte.grid_forget()
+            self.zone_cles.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+
+    def verifier_connexion(self):
+        try:
+            pseudo = connexion_twitch.qui_est_connecte()
+        except Exception:
+            pseudo = None
+        self.ui(self.afficher_connexion, pseudo)
+
+    def afficher_connexion(self, pseudo):
+        if pseudo:
+            self.etat_connexion.set(f"Connecté : {pseudo}")
+            self.bouton_connexion.configure(text="Se déconnecter")
+        else:
+            self.etat_connexion.set("Pas connecté")
+            self.bouton_connexion.configure(text="Se connecter avec Twitch")
+
+    def connecter_ou_deconnecter(self):
+        if self.connexion_en_cours:
+            return
+        if self.bouton_connexion.cget("text") == "Se déconnecter":
+            connexion_twitch.deconnecter()
+            self.afficher_connexion(None)
+            return
+        client_id = self.public_client_id.get().strip()
+        if not client_id:
+            messagebox.showwarning("Client ID manquant",
+                                   "Colle le Client ID de l'appli Twitch de type « Public ».")
+            return
+        self.enregistrer_reglages()
+        self.connexion_en_cours = True
+        self.bouton_connexion.configure(state="disabled")
+        self.etat_connexion.set("Demande d'un code à Twitch…")
+        threading.Thread(target=self.flux_connexion, args=(client_id,), daemon=True).start()
+
+    def flux_connexion(self, client_id):
+        try:
+            infos = connexion_twitch.demarrer(client_id)
+            self.ui(self.montrer_code, infos)
+            connexion_twitch.attendre(client_id, infos)
+            pseudo = connexion_twitch.qui_est_connecte()
+            self.ui(self.afficher_connexion, pseudo)
+        except Exception as e:
+            self.ui(self.etat_connexion.set, f"Échec : {e}")
+        finally:
+            self.connexion_en_cours = False
+            self.ui(self.bouton_connexion.configure, {"state": "normal"})
+
+    def montrer_code(self, infos):
+        code = infos["user_code"]
+        self.clipboard_clear()
+        self.clipboard_append(code)
+        self.etat_connexion.set(f"Code : {code} (copié). Valide-le sur la page Twitch qui vient de s'ouvrir…")
+        webbrowser.open(infos["verification_uri"])
 
     def choisir_dossier(self):
         dossier = filedialog.askdirectory(title="Dossier des clips .mp4 déjà téléchargés")
@@ -134,6 +231,8 @@ class Fenetre(tk.Tk):
     def enregistrer_reglages(self):
         FICHIER_ENV.touch(exist_ok=True)
         valeurs = {
+            "MODE_CONNEXION": self.mode.get(),
+            "TWITCH_PUBLIC_CLIENT_ID": self.public_client_id.get().strip(),
             "TWITCH_CLIENT_ID": self.client_id.get().strip(),
             "TWITCH_CLIENT_SECRET": self.client_secret.get().strip(),
             "JEUX": self.jeux.get().strip(),
@@ -147,9 +246,15 @@ class Fenetre(tk.Tk):
         return valeurs
 
     def lancer(self):
-        if not self.client_id.get().strip() or not self.client_secret.get().strip():
+        if self.mode.get() == MODE_CLES and (
+                not self.client_id.get().strip() or not self.client_secret.get().strip()):
             messagebox.showwarning("Identifiants manquants",
                                    "Colle le Client ID et le secret de l'appli Twitch depuis Bitwarden.")
+            return
+        if self.mode.get() == MODE_COMPTE and not self.public_client_id.get().strip():
+            messagebox.showwarning("Client ID manquant",
+                                   "Colle le Client ID de l'appli Twitch de type « Public », "
+                                   "puis clique sur « Se connecter avec Twitch ».")
             return
         valeurs = self.enregistrer_reglages()
         self.bouton_lancer.configure(state="disabled")
@@ -162,12 +267,17 @@ class Fenetre(tk.Tk):
         ancienne_sortie = sys.stdout
         sys.stdout = SortieVersFenetre(self.messages)
         try:
+            if v["MODE_CONNEXION"] == MODE_COMPTE:
+                client_id, secret = v["TWITCH_PUBLIC_CLIENT_ID"], None
+                jeton = connexion_twitch.jeton_valide(client_id)
+            else:
+                client_id, secret, jeton = v["TWITCH_CLIENT_ID"], v["TWITCH_CLIENT_SECRET"], None
             self.dossier_resultats = veille_clips.executer(
-                v["TWITCH_CLIENT_ID"], v["TWITCH_CLIENT_SECRET"], v["JEUX"], int(v["JOURS"]),
-                v["LANGUE"], 500, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], ICI / "sortie",
+                client_id, secret, v["JEUX"], int(v["JOURS"]),
+                v["LANGUE"], 500, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], ICI / "sortie", jeton=jeton,
             )
             self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
-        except veille_clips.ErreurVeille as e:
+        except (veille_clips.ErreurVeille, connexion_twitch.ConnexionImpossible) as e:
             self.messages.put(f"\nProblème : {e}\n")
         except Exception as e:  # erreur réseau ou réponse inattendue de Twitch
             self.messages.put(f"\nProblème inattendu : {e}\n")

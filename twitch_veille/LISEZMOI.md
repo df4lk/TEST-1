@@ -16,10 +16,21 @@ Les tableaux arrivent dans le dossier `sortie/`, avec la date et l'heure dans le
 1. **Python** doit être installé (https://www.python.org/downloads/, case « Add python.exe to PATH » cochée).
 2. **Récupérer le code** : ZIP téléchargé depuis GitHub, clic droit → « Extraire tout ».
 3. Dans le dossier `twitch_veille`, **double-clic sur `Installer (une fois).bat`**. Attends le message « Installation terminée », puis ferme la fenêtre.
-4. **Double-clic sur `Veille Twitch.pyw`**. Colle le Client ID et le secret de l'appli « Df4lk-Clips » depuis Bitwarden (une seule fois : ils sont gardés dans le fichier `.env` de ce dossier, qui n'est jamais envoyé sur GitHub).
+4. **Double-clic sur `Veille Twitch.pyw`**, puis connecte-toi à Twitch (une seule fois) :
+   - **Avec mon compte Twitch (recommandé)** : colle le Client ID de l'appli de type « Public » (il n'est pas secret et peut être pré-rempli dans le kit), clique sur « Se connecter avec Twitch », puis valide le code sur la page Twitch qui s'ouvre (le code est déjà copié). Chaque testeur utilise ainsi son propre compte, sans aucun secret. La connexion tient tant que l'outil sert au moins une fois tous les 30 jours.
+   - **Avec les clés de l'appli** : colle le Client ID et le secret de l'appli confidentielle « Df4lk-Clips » depuis Bitwarden. Réservé à ton PC : ce secret ne se partage pas.
 5. Règle le jeu, la période, la langue, choisis si tu veux le dossier de tes clips déjà téléchargés, puis **Lancer**. À la fin, **Ouvrir les résultats** ouvre le dossier des tableaux.
 
 Si Windows demande avec quoi ouvrir `Veille Twitch.pyw`, choisis « Python ».
+
+## Créer l'appli Twitch de type « Public » (une fois, par David)
+
+Sur https://dev.twitch.tv/console/apps → « Register Your Application » :
+- Nom : par exemple `Df4lk-Clips-Testeurs`
+- OAuth Redirect URLs : `http://localhost` (non utilisé, mais obligatoire)
+- Catégorie : « Application Integration »
+- **Client Type : Public**
+Récupère le Client ID affiché, à mettre dans `TWITCH_PUBLIC_CLIENT_ID` du kit.
 
 ## Installation pour la ligne de commande (facultatif)
 
@@ -49,4 +60,5 @@ Les mêmes réglages peuvent être écrits une fois pour toutes dans `.env` (`JE
 
 - Le nom de jeu doit être exactement celui de Twitch (ex. `VALORANT`, `League of Legends`, `Grand Theft Auto V`).
 - Twitch renvoie les clips du plus vu au moins vu. Le filtre de langue s'applique ensuite, donc `--nombre` (500 par défaut) règle combien de clips sont lus avant ce filtre.
+- La ligne de commande utilise les clés de l'appli (Client ID + secret) ; la connexion par compte Twitch passe par la fenêtre.
 - Le nombre d'abonnés d'une chaîne n'est pas lisible avec ce type de connexion ; le classement se fait sur les vues des clips.
