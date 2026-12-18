@@ -22,6 +22,7 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
+from dossier_travail import FICHIER_ENV, SORTIE
 from veille_clips import ErreurVeille, ecrire_csv
 
 ICI = Path(__file__).resolve().parent
@@ -169,14 +170,14 @@ def executer_youtube(cle, requetes, jours, langue, pages, sortie):
 
 
 def main():
-    load_dotenv(ICI / ".env")
+    load_dotenv(FICHIER_ENV)
     p = argparse.ArgumentParser(description="Veille des YouTube Shorts les plus vus.")
     p.add_argument("--requetes", default=os.getenv("YOUTUBE_REQUETES", "valorant"),
                    help="Mots-clés séparés par des virgules (défaut : valorant)")
     p.add_argument("--jours", type=int, default=int(os.getenv("JOURS", "30")))
     p.add_argument("--langue", default=os.getenv("LANGUE", "fr"), help="fr, en… Vide = monde seulement")
     p.add_argument("--pages", type=int, default=2, help="Pages de 50 vidéos par mot-clé (100 unités de quota chacune)")
-    p.add_argument("--sortie", default=str(ICI / "sortie"))
+    p.add_argument("--sortie", default=str(SORTIE))
     a = p.parse_args()
     try:
         executer_youtube(os.getenv("YOUTUBE_API_KEY"), a.requetes, a.jours, a.langue, a.pages, a.sortie)

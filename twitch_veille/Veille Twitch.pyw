@@ -19,10 +19,10 @@ sys.path.insert(0, str(ICI))
 from dotenv import dotenv_values, set_key  # noqa: E402
 
 import connexion_twitch  # noqa: E402
+from dossier_travail import DOSSIER, FICHIER_ENV, SORTIE  # noqa: E402
 import veille_clips  # noqa: E402
 import veille_youtube  # noqa: E402
 
-FICHIER_ENV = ICI / ".env"
 PERIODES = {"7 jours": 7, "30 jours": 30, "90 jours": 90}
 LANGUES = {"Français + monde": "fr", "Anglais + monde": "en", "Monde seulement": ""}
 # Client ID de l'appli Twitch de type Public du projet (pas un secret).
@@ -51,7 +51,7 @@ class Fenetre(tk.Tk):
         self.title("Veille Twitch & YouTube · BEST-OF-CLIPS")
         self.minsize(620, 520)
         self.messages = queue.Queue()
-        self.dossier_resultats = ICI / "sortie"
+        self.dossier_resultats = SORTIE
 
         reglages = dotenv_values(FICHIER_ENV) if FICHIER_ENV.exists() else {}
         self.mode = tk.StringVar(value=reglages.get("MODE_CONNEXION") or MODE_COMPTE)
@@ -80,6 +80,8 @@ class Fenetre(tk.Tk):
     # ---------------------------------------------------------------- interface
 
     def construire(self):
+        ttk.Label(self, text=f"Réglages, connexion et résultats gardés dans : {DOSSIER}",
+                  foreground="#555").pack(side="bottom", anchor="w", padx=14, pady=(0, 8))
         onglets = ttk.Notebook(self)
         onglets.pack(fill="both", expand=True)
         cadre = ttk.Frame(onglets, padding=14)
@@ -362,7 +364,7 @@ class Fenetre(tk.Tk):
                 client_id, secret, jeton = v["TWITCH_CLIENT_ID"], v["TWITCH_CLIENT_SECRET"], None
             self.dossier_resultats = veille_clips.executer(
                 client_id, secret, v["JEUX"], int(v["JOURS"]),
-                v["LANGUE"], 1000, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], ICI / "sortie", jeton=jeton,
+                v["LANGUE"], 1000, v["CHAINE_FALKA"], v["DOSSIER_CLIPS"], SORTIE, jeton=jeton,
             )
             self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
         except (veille_clips.ErreurVeille, connexion_twitch.ConnexionImpossible) as e:
@@ -394,7 +396,7 @@ class Fenetre(tk.Tk):
         sys.stdout = SortieVersFenetre(self.messages)
         try:
             self.dossier_resultats = veille_youtube.executer_youtube(
-                v["YOUTUBE_API_KEY"], v["YOUTUBE_REQUETES"], v["JOURS_YT"], v["LANGUE_YT"], 2, ICI / "sortie")
+                v["YOUTUBE_API_KEY"], v["YOUTUBE_REQUETES"], v["JOURS_YT"], v["LANGUE_YT"], 2, SORTIE)
             self.messages.put("\nC'est prêt : clique sur « Ouvrir les résultats ».\n")
         except veille_clips.ErreurVeille as e:
             self.messages.put(f"\nProblème : {e}\n")

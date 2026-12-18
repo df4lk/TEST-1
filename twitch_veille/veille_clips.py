@@ -23,6 +23,8 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
+from dossier_travail import FICHIER_ENV, SORTIE
+
 ICI = Path(__file__).resolve().parent
 API = "https://api.twitch.tv/helix"
 URL_JETON = "https://id.twitch.tv/oauth2/token"
@@ -242,7 +244,7 @@ def lire_arguments():
                    help="Login Twitch de Falka, pour classer ses propres clips")
     p.add_argument("--dossier-clips", default=os.getenv("DOSSIER_CLIPS", ""),
                    help="Dossier des clips déjà téléchargés (.mp4), pour retrouver leurs stats")
-    p.add_argument("--sortie", default=str(ICI / "sortie"), help="Dossier des tableaux")
+    p.add_argument("--sortie", default=str(SORTIE), help="Dossier des tableaux")
     return p.parse_args()
 
 
@@ -301,7 +303,7 @@ def executer(client_id, client_secret, jeux, jours, langue, nombre, chaine, doss
 
 
 def main():
-    load_dotenv(ICI / ".env")
+    load_dotenv(FICHIER_ENV)
     args = lire_arguments()
     try:
         executer(
@@ -310,7 +312,7 @@ def main():
             args.chaine, args.dossier_clips, args.sortie,
         )
     except ErreurVeille as e:
-        sys.exit(str(e) + " (vérifie le fichier .env, modèle : .env.exemple)")
+        sys.exit(str(e) + f" (vérifie le fichier {FICHIER_ENV}, modèle : .env.exemple)")
 
 
 if __name__ == "__main__":

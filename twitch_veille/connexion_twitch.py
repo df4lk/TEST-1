@@ -2,19 +2,17 @@
 
 Flux « Device Code » de Twitch : l'outil affiche un code, la personne le valide
 sur twitch.tv/activate avec son propre compte, et l'outil reçoit un jeton.
-Le jeton est gardé dans jeton_twitch.json, sur ce PC uniquement (ignoré par git).
+Le jeton est gardé dans jeton_twitch.json, dans le dossier de travail (hors du kit).
 
 Doc : https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/
 """
 
 import json
 import time
-from pathlib import Path
 
 import requests
 
-ICI = Path(__file__).resolve().parent
-FICHIER_JETON = ICI / "jeton_twitch.json"
+from dossier_travail import FICHIER_JETON
 URL_DEVICE = "https://id.twitch.tv/oauth2/device"
 URL_TOKEN = "https://id.twitch.tv/oauth2/token"
 URL_VALIDATE = "https://id.twitch.tv/oauth2/validate"
